@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>How Do I Get There? – London Directions Practice</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; }
+  .app { display: flex; height: 100vh; }
+  #map { flex: 1; }
+
+  .sidebar {
+    width: 330px;
+    background: #fafafa;
+    padding: 16px;
+    border-right: 1px solid #ccc;
+    overflow-y: auto;
+  }
+
+  select, textarea, button {
+    width: 100%;
+    padding: 6px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  textarea { height: 120px; resize: vertical; }
+
+  .expr-box {
+    background: #fff;
+    border: 1px solid #ddd;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  .expr-box ul { padding-left: 18px; }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- NEW TITLE + SHORT INSTRUCTIONS -->
+    <h2>How Do I Get There?</h2>
+
+    <p><b>Short Instructions (Pair Work)</b></p>
+    <ul>
+      <li>Start at <b>Buckingham Palace</b>.</li>
+      <li>Choose a place or click <b>Random Destination</b>.</li>
+      <li>Student A asks: “How do I get to …?”</li>
+      <li>Student B gives directions: “Go straight… Turn left… It’s on your right.”</li>
+      <li>Change roles and choose another place.</li>
+    </ul>
+
+    <hr />
+
+    <p><b>Starting point:</b> Buckingham Palace (FIXED)</p>
+
+    <label><b>Select a destination:</b></label>
+    <select id="destinationSelect">
+      <option value="">— choose —</option>
+
+      <!-- London landmarks -->
+      <option value="51.5033,-0.1195">London Eye</option>
+      <option value="51.5007,-0.1246">Big Ben</option>
+      <option value="51.5155,-0.0922">St. Paul's Cathedral</option>
+      <option value="51.5081,-0.0759">Tower of London</option>
+      <option value="51.5030,-0.1135">Sea Life London Aquarium</option>
+      <option value="51.5094,-0.0760">Sky Garden</option>
+      <option value="51.5076,-0.0994">Tate Modern</option>
+      <option value="51.5194,-0.1270">British Museum</option>
+      <option value="51.5115,-0.1160">Trafalgar Square</option>
+      <option value="51.5031,-0.1406">Westminster Abbey</option>
+    </select>
+
+    <button id="randomBtn">🎲 Random Destination</button>
+
+    <label><b>Students’ directions:</b></label>
+    <textarea placeholder="Example: Walk east on The Mall…"></textarea>
+
+    <h3>Useful expressions (A1–A2)</h3>
+    <div class="expr-box">
+      <b>Asking for directions</b>
+      <ul>
+        <li>Excuse me, where is …?</li>
+        <li>How do I get to …?</li>
+        <li>Is it far?</li>
+        <li>Can you show me the way?</li>
+      </ul>
+      <b>Giving directions</b>
+      <ul>
+        <li>Go straight ahead.</li>
+        <li>Turn left / right.</li>
+        <li>Go along this street.</li>
+        <li>Go past the …</li>
+        <li>It’s on your left / right.</li>
+        <li>Cross the street.</li>
+        <li>You’ll see it on the corner.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  /* LONDON BOUNDS */
+  const londonBounds = L.latLngBounds(
+    [51.47, -0.25],
+    [51.54, 0.05]
+  );
+
+  const map = L.map("map", {
+    maxBounds: londonBounds,
+    maxBoundsViscosity: 0.8,
+    minZoom: 12,
+  }).setView([51.5014, -0.1419], 14); // Buckingham Palace
+
+  /* Street map layer */
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {
+      maxZoom: 20,
+      attribution: "Tiles © Esri"
+    }
+  ).addTo(map);
+
+  /* START POINT – BUCKINGHAM PALACE */
+  const startPoint = [51.5014, -0.1419];
+  const startMarker = L.marker(startPoint)
+    .addTo(map)
+    .bindPopup("Start: Buckingham Palace")
+    .openPopup();
+
+  let destMarker = null;
+  let routeLine = null;
+
+  function chooseDestination() {
+    const val = document.getElementById("destinationSelect").value;
+    if (!val) return;
+
+    const [lat, lng] = val.split(",").map(Number);
+    const dest = [lat, lng];
+
+    if (destMarker) map.removeLayer(destMarker);
+    if (routeLine) map.removeLayer(routeLine);
+
+    destMarker = L.marker(dest).addTo(map).bindPopup("Destination").openPopup();
+
+    routeLine = L.polyline([startPoint, dest], {
+      color: "red",
+      weight: 4,
+      dashArray: "6 6"
+    }).addTo(map);
+
+    map.fitBounds([startPoint, dest], { padding: [40, 40] });
+  }
+
+  document.getElementById("destinationSelect")
+    .addEventListener("change", chooseDestination);
+
+  document.getElementById("randomBtn").addEventListener("click", () => {
+    const select = document.getElementById("destinationSelect");
+    const total = select.options.length - 1;
+    const randomIndex = Math.floor(Math.random() * total) + 1;
+    select.selectedIndex = randomIndex;
+    chooseDestination();
+  });
+</script>
+
+</body>
+</html>
